@@ -1,10 +1,12 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { DEFAULT_API_BASE_URL } from '../config';
+import type { LanguageCode } from '../i18n';
 
 const API_BASE_URL_KEY = 'apiBaseUrl';
 const AUTH_TOKEN_KEY = 'authToken';
 const SHOP_NAME_KEY = 'shopName';
+const LANGUAGE_KEY = 'language';
 
 // expo-secure-store has no web implementation (it wraps Keychain/Keystore).
 // The app targets Android, but this fallback lets the same code run in a
@@ -52,4 +54,12 @@ export async function isLoggedIn(): Promise<boolean> {
 export async function logOut(): Promise<void> {
   await store.deleteItemAsync(AUTH_TOKEN_KEY);
   await store.deleteItemAsync(SHOP_NAME_KEY);
+}
+
+export async function getLanguage(): Promise<LanguageCode | null> {
+  return (await store.getItemAsync(LANGUAGE_KEY)) as LanguageCode | null;
+}
+
+export async function setLanguage(code: LanguageCode): Promise<void> {
+  await store.setItemAsync(LANGUAGE_KEY, code);
 }

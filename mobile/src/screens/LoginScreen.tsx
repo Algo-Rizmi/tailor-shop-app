@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { login, googleLogin, ApiError } from '../api/client';
@@ -10,6 +11,7 @@ import { colors, spacing } from '../theme';
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,17 +29,17 @@ export default function LoginScreen({ navigation }: Props) {
       const result = await googleLogin({ idToken });
       await finishLogin(result.token, result.shopName);
     } catch (err) {
-      Alert.alert('Error', err instanceof ApiError ? err.message : 'Could not sign in with Google.');
+      Alert.alert(t('common.error'), err instanceof ApiError ? err.message : t('login.couldNotSignInGoogle'));
     } finally {
       setGoogleLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const { canPromptGoogle, promptAsync } = useGoogleAuth(handleGoogleToken);
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert('Missing info', 'Please enter your email and password.');
+      Alert.alert(t('login.missingInfoTitle'), t('login.missingInfoMessage'));
       return;
     }
 
@@ -46,7 +48,7 @@ export default function LoginScreen({ navigation }: Props) {
       const result = await login({ email: email.trim(), password });
       await finishLogin(result.token, result.shopName);
     } catch (err) {
-      Alert.alert('Could not log in', err instanceof ApiError ? err.message : 'Check your connection and try again.');
+      Alert.alert(t('login.couldNotLogInTitle'), err instanceof ApiError ? err.message : t('login.checkConnection'));
     } finally {
       setLoading(false);
     }
@@ -54,7 +56,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   const handleGooglePress = () => {
     if (!isGoogleAuthConfigured) {
-      Alert.alert('Not set up yet', 'Google Sign-In hasn’t been configured for this app yet. Use email and password instead.');
+      Alert.alert(t('login.googleNotConfiguredTitle'), t('login.googleNotConfiguredMessage'));
       return;
     }
     promptAsync();
@@ -62,10 +64,10 @@ export default function LoginScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Tailor Shop</Text>
-      <Text style={styles.subtitle}>Log in to your shop's account</Text>
+      <Text style={styles.title}>{t('login.title')}</Text>
+      <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
 
-      <Text style={styles.label}>Email</Text>
+      <Text style={styles.label}>{t('login.email')}</Text>
       <TextInput
         style={styles.input}
         autoCapitalize="none"
@@ -75,7 +77,7 @@ export default function LoginScreen({ navigation }: Props) {
         onChangeText={setEmail}
       />
 
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>{t('login.password')}</Text>
       <TextInput
         style={styles.input}
         autoCapitalize="none"
@@ -86,12 +88,12 @@ export default function LoginScreen({ navigation }: Props) {
       />
 
       <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Log In</Text>}
+        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t('login.logIn')}</Text>}
       </TouchableOpacity>
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or</Text>
+        <Text style={styles.dividerText}>{t('login.or')}</Text>
         <View style={styles.dividerLine} />
       </View>
 
@@ -99,12 +101,12 @@ export default function LoginScreen({ navigation }: Props) {
         {googleLoading ? (
           <ActivityIndicator color={colors.text} />
         ) : (
-          <Text style={styles.googleButtonText}>Continue with Google</Text>
+          <Text style={styles.googleButtonText}>{t('login.continueWithGoogle')}</Text>
         )}
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.linkButton} onPress={() => navigation.navigate('SignUp')}>
-        <Text style={styles.linkText}>New shop? <Text style={styles.linkTextBold}>Create an account</Text></Text>
+        <Text style={styles.linkText}>{t('login.newShop')} <Text style={styles.linkTextBold}>{t('login.createAccount')}</Text></Text>
       </TouchableOpacity>
     </View>
   );

@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
@@ -19,7 +20,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { getReceipt, updateReceipt } from '../api/client';
 import ClothingItemsEditor from '../components/ClothingItemsEditor';
 import type { PaymentStatus, Receipt, ReceiptItem, ReceiptStatus } from '../types/receipt';
-import { PAYMENT_STATUS_LABELS, RECEIPT_STATUS_LABELS } from '../types/receipt';
+import { PAYMENT_STATUSES, RECEIPT_STATUSES } from '../types/receipt';
 import { colors, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReceiptDetail'>;
@@ -32,6 +33,7 @@ function toIsoDate(date: Date): string {
 }
 
 export default function ReceiptDetailScreen({ route, navigation }: Props) {
+  const { t } = useTranslation();
   const { id } = route.params;
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,11 +66,11 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
         title: `#${String(data.receiptNumber).padStart(5, '0')}${data.volume ? ` · ${data.volume.label}` : ''}`,
       });
     } catch {
-      Alert.alert('Error', 'Could not load this receipt.');
+      Alert.alert(t('common.error'), t('receiptDetail.couldNotLoad'));
     } finally {
       setLoading(false);
     }
-  }, [id, navigation]);
+  }, [id, navigation, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,7 +80,7 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
 
   const handleSave = async () => {
     if (items.length === 0) {
-      Alert.alert('No items', 'Add at least one clothing item.');
+      Alert.alert(t('newReceipt.noItemsTitle'), t('newReceipt.noItemsMessage'));
       return;
     }
 
@@ -94,9 +96,9 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
         status,
         dueDate: dueDate ? toIsoDate(dueDate) : null,
       });
-      Alert.alert('Saved', 'Receipt updated.');
+      Alert.alert(t('newReceipt.savedTitle'), t('receiptDetail.savedMessage'));
     } catch {
-      Alert.alert('Error', 'Could not save changes. Check your connection and try again.');
+      Alert.alert(t('common.error'), t('receiptDetail.couldNotSaveChanges'));
     } finally {
       setSaving(false);
     }
@@ -113,13 +115,13 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={styles.label}>Customer Name</Text>
-        <TextInput style={styles.input} placeholder="Optional" placeholderTextColor={colors.textMuted} value={customerName} onChangeText={setCustomerName} />
+        <Text style={styles.label}>{t('newReceipt.customerName')}</Text>
+        <TextInput style={styles.input} placeholder={t('common.optional')} placeholderTextColor={colors.textMuted} value={customerName} onChangeText={setCustomerName} />
 
-        <Text style={styles.label}>Customer Phone</Text>
+        <Text style={styles.label}>{t('newReceipt.customerPhone')}</Text>
         <TextInput
           style={styles.input}
-          placeholder="Optional"
+          placeholder={t('common.optional')}
           placeholderTextColor={colors.textMuted}
           value={customerPhone}
           onChangeText={setCustomerPhone}
@@ -132,7 +134,7 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
 
         <View style={styles.divider} />
 
-        <Text style={styles.label}>Instructions</Text>
+        <Text style={styles.label}>{t('receiptDetail.instructions')}</Text>
         <TextInput
           style={[styles.input, styles.multiline]}
           value={instructions}
@@ -141,30 +143,30 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
           numberOfLines={3}
         />
 
-        <Text style={styles.label}>Price</Text>
+        <Text style={styles.label}>{t('newReceipt.price')}</Text>
         <TextInput style={styles.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
 
-        <Text style={styles.label}>Payment Status</Text>
+        <Text style={styles.label}>{t('newReceipt.paymentStatus')}</Text>
         <View style={styles.pickerWrapper}>
           <Picker selectedValue={paymentStatus} onValueChange={setPaymentStatus}>
-            {Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
-              <Picker.Item key={value} label={label} value={value} />
+            {PAYMENT_STATUSES.map((value) => (
+              <Picker.Item key={value} label={t(`paymentStatus.${value}`)} value={value} />
             ))}
           </Picker>
         </View>
 
-        <Text style={styles.label}>Status</Text>
+        <Text style={styles.label}>{t('receiptDetail.status')}</Text>
         <View style={styles.pickerWrapper}>
           <Picker selectedValue={status} onValueChange={setStatus}>
-            {Object.entries(RECEIPT_STATUS_LABELS).map(([value, label]) => (
-              <Picker.Item key={value} label={label} value={value} />
+            {RECEIPT_STATUSES.map((value) => (
+              <Picker.Item key={value} label={t(`receiptStatus.${value}`)} value={value} />
             ))}
           </Picker>
         </View>
 
-        <Text style={styles.label}>Due Date</Text>
+        <Text style={styles.label}>{t('newReceipt.dueDate')}</Text>
         <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-          <Text style={styles.dateButtonText}>{dueDate ? toIsoDate(dueDate) : 'Select a date'}</Text>
+          <Text style={styles.dateButtonText}>{dueDate ? toIsoDate(dueDate) : t('newReceipt.selectDate')}</Text>
         </TouchableOpacity>
         {showDatePicker && (
           <DateTimePicker
@@ -178,7 +180,7 @@ export default function ReceiptDetailScreen({ route, navigation }: Props) {
         )}
 
         <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Save Changes</Text>}
+          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>{t('receiptDetail.saveChanges')}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

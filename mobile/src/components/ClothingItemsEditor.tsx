@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { CLOTHING_TYPES, OTHER_CLOTHING_TYPE, emojiForClothingType } from '../constants/clothing';
 import type { ReceiptItem } from '../types/receipt';
 import { totalItemCount } from '../types/receipt';
@@ -10,7 +11,16 @@ interface Props {
   onChange: (items: ReceiptItem[]) => void;
 }
 
+// Standard types are stored as their stable English key (e.g. "Shirt") so the
+// displayed label can be translated; a custom "Other" entry is just whatever
+// free text the user typed, shown as-is regardless of language.
+function labelForClothingType(t: (key: string) => string, clothingType: string): string {
+  const match = CLOTHING_TYPES.find((c) => c.key.toLowerCase() === clothingType.toLowerCase());
+  return match ? t(match.labelKey) : clothingType;
+}
+
 export default function ClothingItemsEditor({ items, onChange }: Props) {
+  const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [customType, setCustomType] = useState('');
   const [color, setColor] = useState('');
@@ -34,17 +44,17 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
 
   return (
     <View>
-      <Text style={styles.sectionLabel}>Clothing Type</Text>
+      <Text style={styles.sectionLabel}>{t('clothingItems.clothingType')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeRow}>
         {CLOTHING_TYPES.map((type) => (
           <TouchableOpacity
-            key={type.label}
-            style={[styles.typeChip, selectedType === type.label && styles.typeChipSelected]}
-            onPress={() => setSelectedType(type.label)}
+            key={type.key}
+            style={[styles.typeChip, selectedType === type.key && styles.typeChipSelected]}
+            onPress={() => setSelectedType(type.key)}
           >
             <Text style={styles.typeChipEmoji}>{type.emoji}</Text>
-            <Text style={[styles.typeChipLabel, selectedType === type.label && styles.typeChipLabelSelected]}>
-              {type.label}
+            <Text style={[styles.typeChipLabel, selectedType === type.key && styles.typeChipLabelSelected]}>
+              {t(type.labelKey)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -53,17 +63,17 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
       {isOther && (
         <TextInput
           style={styles.input}
-          placeholder="Describe the item (e.g. Turban, Scarf...)"
+          placeholder={t('clothingItems.describePlaceholder')}
           placeholderTextColor={colors.textMuted}
           value={customType}
           onChangeText={setCustomType}
         />
       )}
 
-      <Text style={styles.sectionLabel}>Color (optional)</Text>
+      <Text style={styles.sectionLabel}>{t('clothingItems.colorOptional')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g. light blue"
+        placeholder={t('clothingItems.colorPlaceholder')}
         placeholderTextColor={colors.textMuted}
         value={color}
         onChangeText={setColor}
@@ -83,7 +93,7 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
       </ScrollView>
 
       <View style={styles.quantityRow}>
-        <Text style={styles.sectionLabel}>Quantity</Text>
+        <Text style={styles.sectionLabel}>{t('clothingItems.quantity')}</Text>
         <View style={styles.stepper}>
           <TouchableOpacity
             style={styles.stepperButton}
@@ -103,7 +113,7 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
         onPress={handleAdd}
         disabled={!resolvedType}
       >
-        <Text style={styles.addButtonText}>+ Add Item</Text>
+        <Text style={styles.addButtonText}>{t('clothingItems.addItem')}</Text>
       </TouchableOpacity>
 
       {items.length > 0 && (
@@ -112,7 +122,7 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
             <View key={index} style={styles.itemRow}>
               <Text style={styles.itemEmoji}>{emojiForClothingType(item.clothingType)}</Text>
               <View style={styles.itemInfo}>
-                <Text style={styles.itemType}>{item.clothingType}</Text>
+                <Text style={styles.itemType}>{labelForClothingType(t, item.clothingType)}</Text>
                 {item.color && <Text style={styles.itemColor}>{item.color}</Text>}
               </View>
               <View style={styles.itemQtyBadge}>
@@ -124,7 +134,7 @@ export default function ClothingItemsEditor({ items, onChange }: Props) {
             </View>
           ))}
           <View style={styles.totalRow}>
-            <Text style={styles.totalText}>🧺 Total items: {totalItemCount(items)}</Text>
+            <Text style={styles.totalText}>{t('clothingItems.totalItems', { count: totalItemCount(items) })}</Text>
           </View>
         </View>
       )}

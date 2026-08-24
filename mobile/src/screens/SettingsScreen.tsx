@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
@@ -15,6 +16,7 @@ function formatDate(iso: string): string {
 }
 
 export default function SettingsScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const [shopName, setShopNameDisplay] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [savingConnection, setSavingConnection] = useState(false);
@@ -54,10 +56,10 @@ export default function SettingsScreen({ navigation }: Props) {
   );
 
   const handleLogOut = () => {
-    Alert.alert('Log out?', 'You can log back in anytime with your email and password (or Google).', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('settings.logOutConfirmTitle'), t('settings.logOutConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Log Out',
+        text: t('settings.logOut'),
         style: 'destructive',
         onPress: async () => {
           await logOut();
@@ -70,7 +72,7 @@ export default function SettingsScreen({ navigation }: Props) {
   const handleSaveConnection = async () => {
     const trimmedUrl = baseUrl.trim();
     if (!trimmedUrl) {
-      Alert.alert('Missing info', 'Please enter a server address.');
+      Alert.alert(t('login.missingInfoTitle'), t('settings.missingServerAddress'));
       return;
     }
 
@@ -78,7 +80,7 @@ export default function SettingsScreen({ navigation }: Props) {
     try {
       const reachable = await testConnection(trimmedUrl);
       await setApiBaseUrl(trimmedUrl);
-      Alert.alert('Saved', reachable ? 'Connection settings saved.' : 'Saved, but the server could not be reached just now.');
+      Alert.alert(t('common.done'), reachable ? t('settings.connectionSaved') : t('settings.connectionSavedUnreachable'));
     } finally {
       setSavingConnection(false);
     }
@@ -87,21 +89,19 @@ export default function SettingsScreen({ navigation }: Props) {
   const handleStartNewChapter = async () => {
     const value = Number(newStartingNumber.trim());
     if (!newStartingNumber.trim() || Number.isNaN(value) || value < 0) {
-      Alert.alert('Invalid number', 'Enter a whole number, e.g. 1900.');
+      Alert.alert(t('newReceipt.invalidNumberTitle'), t('newReceipt.invalidNumberMessage'));
       return;
     }
 
-    const closeWarning = currentVolume
-      ? `This closes "${currentVolume.label}" for good — no more receipts can be added to it. `
-      : '';
+    const warning = currentVolume ? t('settings.closeWarning', { label: currentVolume.label }) : '';
 
     Alert.alert(
-      'Start a new chapter?',
-      `${closeWarning}The next receipt will be #${String(value).padStart(5, '0')}. Continue?`,
+      t('settings.startNewChapterConfirmTitle'),
+      t('settings.startNewChapterConfirmMessage', { warning, number: String(value).padStart(5, '0') }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Start',
+          text: t('common.start'),
           onPress: async () => {
             setStartingVolume(true);
             try {
@@ -109,9 +109,9 @@ export default function SettingsScreen({ navigation }: Props) {
               setNewStartingNumber('');
               setNewLabel('');
               await loadVolumes();
-              Alert.alert('Done', `New volume started. Next receipt will be #${String(value).padStart(5, '0')}.`);
+              Alert.alert(t('common.done'), t('settings.newVolumeStarted', { number: String(value).padStart(5, '0') }));
             } catch {
-              Alert.alert('Error', 'Could not start the new volume. Check your connection and try again.');
+              Alert.alert(t('common.error'), t('settings.couldNotStartNewVolume'));
             } finally {
               setStartingVolume(false);
             }
@@ -123,50 +123,49 @@ export default function SettingsScreen({ navigation }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.sectionTitle}>Account</Text>
+      <Text style={styles.sectionTitle}>{t('settings.account')}</Text>
       <View style={styles.accountCard}>
-        <Text style={styles.accountShopName}>{shopName || 'Your Shop'}</Text>
+        <Text style={styles.accountShopName}>{shopName || t('settings.yourShop')}</Text>
       </View>
       <TouchableOpacity style={[styles.button, styles.logOutButton]} onPress={handleLogOut}>
-        <Text style={styles.logOutButtonText}>Log Out</Text>
+        <Text style={styles.logOutButtonText}>{t('settings.logOut')}</Text>
       </TouchableOpacity>
 
-      <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>📖 Current Volume</Text>
+      <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>{t('settings.currentVolume')}</Text>
       {loadingVolumes ? (
         <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
       ) : currentVolume ? (
         <View style={styles.currentVolumeCard}>
           <Text style={styles.currentVolumeLabel}>{currentVolume.label}</Text>
           <Text style={styles.currentVolumeDetail}>
-            Started at #{String(currentVolume.startingNumber).padStart(5, '0')} on{' '}
-            {formatDate(currentVolume.createdAt)}
+            {t('settings.startedAt', {
+              number: String(currentVolume.startingNumber).padStart(5, '0'),
+              date: formatDate(currentVolume.createdAt),
+            })}
           </Text>
           <Text style={styles.currentVolumeDetail}>
-            Next receipt: #{String(currentVolume.nextNumber).padStart(5, '0')}
+            {t('settings.nextReceipt', { number: String(currentVolume.nextNumber).padStart(5, '0') })}
           </Text>
         </View>
       ) : (
-        <Text style={styles.subtitle}>No volume started yet — start one below or from the New Receipt screen.</Text>
+        <Text style={styles.subtitle}>{t('settings.noVolumeYet')}</Text>
       )}
 
-      <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Start New Chapter</Text>
-      <Text style={styles.subtitle}>
-        Closes the current volume for good and starts a fresh one from whatever number you choose —
-        just like starting a new receipt book.
-      </Text>
-      <Text style={styles.label}>Starting Number</Text>
+      <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>{t('settings.startNewChapter')}</Text>
+      <Text style={styles.subtitle}>{t('settings.startNewChapterSubtitle')}</Text>
+      <Text style={styles.label}>{t('newReceipt.startingNumber')}</Text>
       <TextInput
         style={styles.input}
         keyboardType="number-pad"
-        placeholder="e.g. 1900"
+        placeholder={t('newReceipt.startingNumberPlaceholder')}
         placeholderTextColor={colors.textMuted}
         value={newStartingNumber}
         onChangeText={setNewStartingNumber}
       />
-      <Text style={styles.label}>Volume Name (optional)</Text>
+      <Text style={styles.label}>{t('newReceipt.volumeNameOptional')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g. Summer Book"
+        placeholder={t('newReceipt.volumeNamePlaceholder')}
         placeholderTextColor={colors.textMuted}
         value={newLabel}
         onChangeText={setNewLabel}
@@ -176,20 +175,20 @@ export default function SettingsScreen({ navigation }: Props) {
         onPress={handleStartNewChapter}
         disabled={startingVolume}
       >
-        {startingVolume ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Start New Chapter</Text>}
+        {startingVolume ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t('settings.startNewChapter')}</Text>}
       </TouchableOpacity>
 
       {volumeHistory.length > 0 && (
         <>
-          <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>Volume History</Text>
+          <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>{t('settings.volumeHistory')}</Text>
           {volumeHistory.map((v) => (
             <View key={v.id} style={styles.historyRow}>
               <View style={[styles.historyDot, v.isActive && styles.historyDotActive]} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.historyLabel}>{v.label}</Text>
                 <Text style={styles.historyDetail}>
-                  Started #{String(v.startingNumber).padStart(5, '0')} · {formatDate(v.createdAt)}
-                  {v.closedAt ? ` · Closed ${formatDate(v.closedAt)}` : ' · Active'}
+                  {t('settings.started', { number: String(v.startingNumber).padStart(5, '0'), date: formatDate(v.createdAt) })}
+                  {v.closedAt ? t('settings.closed', { date: formatDate(v.closedAt) }) : t('settings.active')}
                 </Text>
               </View>
             </View>
@@ -201,11 +200,13 @@ export default function SettingsScreen({ navigation }: Props) {
         style={styles.advancedToggle}
         onPress={() => setShowAdvanced((s) => !s)}
       >
-        <Text style={styles.advancedToggleText}>{showAdvanced ? 'Hide' : 'Show'} advanced settings</Text>
+        <Text style={styles.advancedToggleText}>
+          {showAdvanced ? t('settings.hideAdvanced') : t('settings.showAdvanced')}
+        </Text>
       </TouchableOpacity>
       {showAdvanced && (
         <View style={{ marginTop: spacing.sm }}>
-          <Text style={styles.label}>Server Address (developer use)</Text>
+          <Text style={styles.label}>{t('settings.serverAddress')}</Text>
           <TextInput
             style={styles.input}
             autoCapitalize="none"
@@ -215,7 +216,7 @@ export default function SettingsScreen({ navigation }: Props) {
             onChangeText={setBaseUrl}
           />
           <TouchableOpacity style={styles.button} onPress={handleSaveConnection} disabled={savingConnection}>
-            {savingConnection ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save</Text>}
+            {savingConnection ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t('common.save')}</Text>}
           </TouchableOpacity>
         </View>
       )}
