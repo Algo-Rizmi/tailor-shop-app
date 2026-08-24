@@ -1,4 +1,5 @@
 export type RootStackParamList = {
+  Language: undefined;
   Login: undefined;
   SignUp: undefined;
   ReceiptList: undefined;

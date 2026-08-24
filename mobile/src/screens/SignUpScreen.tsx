@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { register, googleLogin, ApiError } from '../api/client';
@@ -10,6 +11,7 @@ import { colors, spacing } from '../theme';
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
 
 export default function SignUpScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const [shopName, setShopNameInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,21 +30,21 @@ export default function SignUpScreen({ navigation }: Props) {
       const result = await googleLogin({ idToken, shopName: shopName.trim() || null });
       await finishSignUp(result.token, result.shopName);
     } catch (err) {
-      Alert.alert('Error', err instanceof ApiError ? err.message : 'Could not sign up with Google.');
+      Alert.alert(t('common.error'), err instanceof ApiError ? err.message : t('signUp.couldNotSignUpGoogle'));
     } finally {
       setGoogleLoading(false);
     }
-  }, [shopName]);
+  }, [shopName, t]);
 
   const { canPromptGoogle, promptAsync } = useGoogleAuth(handleGoogleToken);
 
   const handleSignUp = async () => {
     if (!shopName.trim() || !email.trim() || !password) {
-      Alert.alert('Missing info', 'Please fill in your shop name, email, and password.');
+      Alert.alert(t('login.missingInfoTitle'), t('signUp.missingInfoMessage'));
       return;
     }
     if (password.length < 8) {
-      Alert.alert('Password too short', 'Use at least 8 characters.');
+      Alert.alert(t('signUp.passwordTooShortTitle'), t('signUp.passwordTooShortMessage'));
       return;
     }
 
@@ -52,8 +54,8 @@ export default function SignUpScreen({ navigation }: Props) {
       await finishSignUp(result.token, result.shopName);
     } catch (err) {
       Alert.alert(
-        'Could not create account',
-        err instanceof ApiError ? err.message : 'Check your connection and try again.',
+        t('signUp.couldNotCreateAccountTitle'),
+        err instanceof ApiError ? err.message : t('login.checkConnection'),
       );
     } finally {
       setLoading(false);
@@ -62,7 +64,7 @@ export default function SignUpScreen({ navigation }: Props) {
 
   const handleGooglePress = () => {
     if (!isGoogleAuthConfigured) {
-      Alert.alert('Not set up yet', 'Google Sign-In hasn’t been configured for this app yet. Use email and password instead.');
+      Alert.alert(t('login.googleNotConfiguredTitle'), t('login.googleNotConfiguredMessage'));
       return;
     }
     promptAsync();
@@ -70,19 +72,19 @@ export default function SignUpScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create Your Shop</Text>
-      <Text style={styles.subtitle}>Every shop gets its own private receipts and volumes.</Text>
+      <Text style={styles.title}>{t('signUp.title')}</Text>
+      <Text style={styles.subtitle}>{t('signUp.subtitle')}</Text>
 
-      <Text style={styles.label}>Shop Name</Text>
+      <Text style={styles.label}>{t('signUp.shopName')}</Text>
       <TextInput
         style={styles.input}
-        placeholder="e.g. Ali's Tailoring"
+        placeholder={t('signUp.shopNamePlaceholder')}
         placeholderTextColor={colors.textMuted}
         value={shopName}
         onChangeText={setShopNameInput}
       />
 
-      <Text style={styles.label}>Email</Text>
+      <Text style={styles.label}>{t('login.email')}</Text>
       <TextInput
         style={styles.input}
         autoCapitalize="none"
@@ -92,7 +94,7 @@ export default function SignUpScreen({ navigation }: Props) {
         onChangeText={setEmail}
       />
 
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>{t('login.password')}</Text>
       <TextInput
         style={styles.input}
         autoCapitalize="none"
@@ -103,12 +105,12 @@ export default function SignUpScreen({ navigation }: Props) {
       />
 
       <TouchableOpacity style={styles.button} onPress={handleSignUp} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Create Account</Text>}
+        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{t('signUp.createAccount')}</Text>}
       </TouchableOpacity>
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or</Text>
+        <Text style={styles.dividerText}>{t('login.or')}</Text>
         <View style={styles.dividerLine} />
       </View>
 
@@ -116,12 +118,12 @@ export default function SignUpScreen({ navigation }: Props) {
         {googleLoading ? (
           <ActivityIndicator color={colors.text} />
         ) : (
-          <Text style={styles.googleButtonText}>Continue with Google</Text>
+          <Text style={styles.googleButtonText}>{t('login.continueWithGoogle')}</Text>
         )}
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.linkButton} onPress={() => navigation.navigate('Login')}>
-        <Text style={styles.linkText}>Already have an account? <Text style={styles.linkTextBold}>Log in</Text></Text>
+        <Text style={styles.linkText}>{t('signUp.alreadyHaveAccount')} <Text style={styles.linkTextBold}>{t('signUp.logIn')}</Text></Text>
       </TouchableOpacity>
     </View>
   );

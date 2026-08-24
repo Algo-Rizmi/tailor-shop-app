@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,7 +19,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { createReceipt, getCurrentVolume, startVolume } from '../api/client';
 import ClothingItemsEditor from '../components/ClothingItemsEditor';
 import type { PaymentStatus, ReceiptItem, Volume } from '../types/receipt';
-import { PAYMENT_STATUS_LABELS } from '../types/receipt';
+import { PAYMENT_STATUSES } from '../types/receipt';
 import { colors, spacing } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NewReceipt'>;
@@ -31,6 +32,7 @@ function toIsoDate(date: Date): string {
 }
 
 export default function NewReceiptScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const [volume, setVolume] = useState<Volume | null>(null);
   const [loadingVolume, setLoadingVolume] = useState(true);
 
@@ -58,7 +60,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
       const current = await getCurrentVolume();
       setVolume(current);
     } catch {
-      Alert.alert('Error', 'Could not reach the server. Check your connection.');
+      Alert.alert(t('common.error'), t('newReceipt.couldNotReachServer'));
     } finally {
       setLoadingVolume(false);
     }
@@ -67,7 +69,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
   const handleStartVolume = async () => {
     const value = Number(startingNumber.trim());
     if (!startingNumber.trim() || Number.isNaN(value) || value < 0) {
-      Alert.alert('Invalid number', 'Enter a whole number, e.g. 1900.');
+      Alert.alert(t('newReceipt.invalidNumberTitle'), t('newReceipt.invalidNumberMessage'));
       return;
     }
 
@@ -76,7 +78,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
       const created = await startVolume({ startingNumber: value, label: volumeLabel.trim() || null });
       setVolume(created);
     } catch {
-      Alert.alert('Error', 'Could not start the volume. Check your connection and try again.');
+      Alert.alert(t('common.error'), t('newReceipt.couldNotStartVolume'));
     } finally {
       setStartingVolume(false);
     }
@@ -84,7 +86,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
 
   const handleSave = async () => {
     if (items.length === 0) {
-      Alert.alert('No items', 'Add at least one clothing item.');
+      Alert.alert(t('newReceipt.noItemsTitle'), t('newReceipt.noItemsMessage'));
       return;
     }
 
@@ -99,11 +101,13 @@ export default function NewReceiptScreen({ navigation }: Props) {
         paymentStatus,
         dueDate: dueDate ? toIsoDate(dueDate) : null,
       });
-      Alert.alert('Saved', `Receipt #${String(receipt.receiptNumber).padStart(5, '0')} created.`, [
-        { text: 'OK', onPress: () => navigation.replace('ReceiptDetail', { id: receipt.id }) },
-      ]);
+      Alert.alert(
+        t('newReceipt.savedTitle'),
+        t('newReceipt.savedMessage', { number: String(receipt.receiptNumber).padStart(5, '0') }),
+        [{ text: t('common.ok'), onPress: () => navigation.replace('ReceiptDetail', { id: receipt.id }) }],
+      );
     } catch (err) {
-      Alert.alert('Error', 'Could not save the receipt. Check your connection and try again.');
+      Alert.alert(t('common.error'), t('newReceipt.couldNotSaveReceipt'));
     } finally {
       setSaving(false);
     }
@@ -123,24 +127,21 @@ export default function NewReceiptScreen({ navigation }: Props) {
         <ScrollView style={styles.container} contentContainerStyle={styles.content}>
           <View style={styles.startCard}>
             <Text style={styles.startEmoji}>📖</Text>
-            <Text style={styles.startTitle}>Start Your First Volume</Text>
-            <Text style={styles.startSubtitle}>
-              Pick the number your receipts should start counting from — like the first page of a
-              new receipt book (e.g. if your paper book started at 01900, enter 1900).
-            </Text>
-            <Text style={styles.label}>Starting Number *</Text>
+            <Text style={styles.startTitle}>{t('newReceipt.startFirstVolumeTitle')}</Text>
+            <Text style={styles.startSubtitle}>{t('newReceipt.startFirstVolumeSubtitle')}</Text>
+            <Text style={styles.label}>{t('newReceipt.startingNumber')}</Text>
             <TextInput
               style={styles.input}
               keyboardType="number-pad"
-              placeholder="e.g. 1900"
+              placeholder={t('newReceipt.startingNumberPlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={startingNumber}
               onChangeText={setStartingNumber}
             />
-            <Text style={styles.label}>Volume Name (optional)</Text>
+            <Text style={styles.label}>{t('newReceipt.volumeNameOptional')}</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g. Summer Book"
+              placeholder={t('newReceipt.volumeNamePlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={volumeLabel}
               onChangeText={setVolumeLabel}
@@ -149,7 +150,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
               {startingVolume ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.saveButtonText}>Start Volume</Text>
+                <Text style={styles.saveButtonText}>{t('newReceipt.startVolume')}</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -166,22 +167,22 @@ export default function NewReceiptScreen({ navigation }: Props) {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View style={styles.numberBadge}>
           <Text style={styles.numberText}>#{String(volume.nextNumber).padStart(5, '0')}</Text>
-          <Text style={styles.numberLabel}>Next receipt number · {volume.label}</Text>
+          <Text style={styles.numberLabel}>{t('newReceipt.nextReceiptNumber')} · {volume.label}</Text>
         </View>
 
-        <Text style={styles.label}>Customer Name</Text>
+        <Text style={styles.label}>{t('newReceipt.customerName')}</Text>
         <TextInput
           style={styles.input}
-          placeholder="Optional"
+          placeholder={t('common.optional')}
           placeholderTextColor={colors.textMuted}
           value={customerName}
           onChangeText={setCustomerName}
         />
 
-        <Text style={styles.label}>Customer Phone</Text>
+        <Text style={styles.label}>{t('newReceipt.customerPhone')}</Text>
         <TextInput
           style={styles.input}
-          placeholder="Optional"
+          placeholder={t('common.optional')}
           placeholderTextColor={colors.textMuted}
           value={customerPhone}
           onChangeText={setCustomerPhone}
@@ -194,7 +195,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
 
         <View style={styles.divider} />
 
-        <Text style={styles.label}>Instructions (what should be done)</Text>
+        <Text style={styles.label}>{t('newReceipt.instructions')}</Text>
         <TextInput
           style={[styles.input, styles.multiline]}
           value={instructions}
@@ -203,21 +204,21 @@ export default function NewReceiptScreen({ navigation }: Props) {
           numberOfLines={3}
         />
 
-        <Text style={styles.label}>Price</Text>
+        <Text style={styles.label}>{t('newReceipt.price')}</Text>
         <TextInput style={styles.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
 
-        <Text style={styles.label}>Payment Status</Text>
+        <Text style={styles.label}>{t('newReceipt.paymentStatus')}</Text>
         <View style={styles.pickerWrapper}>
           <Picker selectedValue={paymentStatus} onValueChange={setPaymentStatus}>
-            {Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
-              <Picker.Item key={value} label={label} value={value} />
+            {PAYMENT_STATUSES.map((value) => (
+              <Picker.Item key={value} label={t(`paymentStatus.${value}`)} value={value} />
             ))}
           </Picker>
         </View>
 
-        <Text style={styles.label}>Due Date</Text>
+        <Text style={styles.label}>{t('newReceipt.dueDate')}</Text>
         <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-          <Text style={styles.dateButtonText}>{dueDate ? toIsoDate(dueDate) : 'Select a date'}</Text>
+          <Text style={styles.dateButtonText}>{dueDate ? toIsoDate(dueDate) : t('newReceipt.selectDate')}</Text>
         </TouchableOpacity>
         {showDatePicker && (
           <DateTimePicker
@@ -231,7 +232,7 @@ export default function NewReceiptScreen({ navigation }: Props) {
         )}
 
         <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Save Receipt</Text>}
+          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>{t('newReceipt.saveReceipt')}</Text>}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

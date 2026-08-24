@@ -91,15 +91,7 @@ export function totalItemCount(items: ReceiptItem[]): number {
   return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
-export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  Unpaid: 'Unpaid',
-  Partial: 'Partially Paid',
-  Paid: 'Paid',
-};
-
-export const RECEIPT_STATUS_LABELS: Record<ReceiptStatus, string> = {
-  Pending: 'Pending',
-  InProgress: 'In Progress',
-  Ready: 'Ready for Pickup',
-  PickedUp: 'Picked Up',
-};
+// Display labels for these come from i18n (paymentStatus.* / receiptStatus.*
+// translation keys) — these arrays just fix the enum values and their order.
+export const PAYMENT_STATUSES: PaymentStatus[] = ['Unpaid', 'Partial', 'Paid'];
+export const RECEIPT_STATUSES: ReceiptStatus[] = ['Pending', 'InProgress', 'Ready', 'PickedUp'];

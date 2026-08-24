@@ -9,24 +9,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { listReceipts } from '../api/client';
 import type { Receipt, ReceiptStatus } from '../types/receipt';
-import { RECEIPT_STATUS_LABELS, totalItemCount } from '../types/receipt';
+import { RECEIPT_STATUSES, totalItemCount } from '../types/receipt';
 import { emojiForClothingType } from '../constants/clothing';
 import { colors, spacing } from '../theme';
 
-function itemsSummary(receipt: Receipt): string {
-  if (receipt.items.length === 0) return 'No items';
-  const emojis = receipt.items.map((i) => emojiForClothingType(i.clothingType)).join(' ');
-  return `${emojis}  ·  ${totalItemCount(receipt.items)} item${totalItemCount(receipt.items) === 1 ? '' : 's'}`;
-}
-
 type Props = NativeStackScreenProps<RootStackParamList, 'ReceiptList'>;
 
-const STATUS_FILTERS: Array<ReceiptStatus | 'All'> = ['All', 'Pending', 'InProgress', 'Ready', 'PickedUp'];
+const STATUS_FILTERS: Array<ReceiptStatus | 'All'> = ['All', ...RECEIPT_STATUSES];
 
 const STATUS_COLORS: Record<ReceiptStatus, string> = {
   Pending: colors.warning,
@@ -36,11 +31,18 @@ const STATUS_COLORS: Record<ReceiptStatus, string> = {
 };
 
 export default function ReceiptListScreen({ navigation }: Props) {
+  const { t } = useTranslation();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ReceiptStatus | 'All'>('All');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const itemsSummary = (receipt: Receipt): string => {
+    if (receipt.items.length === 0) return t('receiptList.noItems');
+    const emojis = receipt.items.map((i) => emojiForClothingType(i.clothingType)).join(' ');
+    return `${emojis}  ·  ${t('receiptList.itemCount', { count: totalItemCount(receipt.items) })}`;
+  };
 
   const load = useCallback(async (isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true);
@@ -69,7 +71,7 @@ export default function ReceiptListScreen({ navigation }: Props) {
     <View style={styles.container}>
       <TextInput
         style={styles.search}
-        placeholder="Search by name, phone, or number"
+        placeholder={t('receiptList.searchPlaceholder')}
         placeholderTextColor={colors.textMuted}
         value={search}
         onChangeText={setSearch}
@@ -85,7 +87,7 @@ export default function ReceiptListScreen({ navigation }: Props) {
             onPress={() => setStatusFilter(filter)}
           >
             <Text style={[styles.filterChipText, statusFilter === filter && styles.filterChipTextActive]}>
-              {filter === 'All' ? 'All' : RECEIPT_STATUS_LABELS[filter]}
+              {filter === 'All' ? t('receiptList.filterAll') : t(`receiptStatus.${filter}`)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -99,7 +101,7 @@ export default function ReceiptListScreen({ navigation }: Props) {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
-          ListEmptyComponent={<Text style={styles.emptyText}>No receipts found.</Text>}
+          ListEmptyComponent={<Text style={styles.emptyText}>{t('receiptList.noReceiptsFound')}</Text>}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={styles.card}
@@ -109,9 +111,9 @@ export default function ReceiptListScreen({ navigation }: Props) {
                 <Text style={styles.cardNumber}>#{String(item.receiptNumber).padStart(5, '0')}</Text>
                 {item.volume && <Text style={styles.cardVolume}>{item.volume.label}</Text>}
                 <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.status] }]} />
-                <Text style={styles.cardStatus}>{RECEIPT_STATUS_LABELS[item.status]}</Text>
+                <Text style={styles.cardStatus}>{t(`receiptStatus.${item.status}`)}</Text>
               </View>
-              <Text style={styles.cardName}>{item.customerName || 'Walk-in Customer'}</Text>
+              <Text style={styles.cardName}>{item.customerName || t('receiptList.walkInCustomer')}</Text>
               <Text style={styles.cardDescription} numberOfLines={1}>
                 {itemsSummary(item)}
               </Text>
@@ -121,7 +123,7 @@ export default function ReceiptListScreen({ navigation }: Props) {
       )}
 
       <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('NewReceipt')}>
-        <Text style={styles.fabText}>+ New Receipt</Text>
+        <Text style={styles.fabText}>{t('receiptList.newReceipt')}</Text>
       </TouchableOpacity>
     </View>
   );
